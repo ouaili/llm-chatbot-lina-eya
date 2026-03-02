@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chatbot LINA & EYA</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+}
+
+.app-container{
+    width:1100px;
+    height:700px;
+    display:flex;
+    background:white;
+    border-radius:20px;
+    overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,0.3);
+}
+
+/* SIDEBAR */
+.sidebar{
+    width:260px;
+    background:#202123;
+    color:white;
+    display:flex;
+    flex-direction:column;
+}
+
+.sidebar-header{
+    padding:15px;
+    border-bottom:1px solid #333;
+}
+
+.sidebar-header button{
+    width:100%;
+    padding:10px;
+    border:none;
+    border-radius:8px;
+    background:#667eea;
+    color:white;
+    cursor:pointer;
+}
+
+.chat-list{
+    flex:1;
+    overflow-y:auto;
+}
+
+.chat-item{
+    padding:12px;
+    cursor:pointer;
+    border-bottom:1px solid #333;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.chat-item:hover{
+    background:#333;
+}
+
+.chat-item.active{
+    background:#667eea;
+}
+
+.delete-btn{
+    background:none;
+    border:none;
+    color:#ff4d4d;
+    cursor:pointer;
+}
+
+/* CHAT AREA */
+.chat-container{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+}
+
+.chat-header{
+    padding:20px;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+    color:white;
+    font-weight:bold;
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.chat-header img{
+    width:30px;
+    height:30px;
+    border-radius:50%;
+}
+
+.chat-messages{
+    flex:1;
+    padding:20px;
+    overflow-y:auto;
+    background:#f5f5f5;
+}
+
+.message{
+    margin-bottom:15px;
+    display:flex;
+}
+
+.message.user{
+    justify-content:flex-end;
+}
+
+.message-content{
+    max-width:70%;
+    padding:12px 16px;
+    border-radius:18px;
+}
+
+.message.user .message-content{
+    background:#667eea;
+    color:white;
+}
+
+.message.bot .message-content{
+    background:white;
+    box-shadow:0 2px 5px rgba(0,0,0,0.1);
+}
+
+.chat-input{
+    padding:15px;
+    display:flex;
+    gap:10px;
+    border-top:1px solid #ddd;
+}
+
+.chat-input input{
+    flex:1;
+    padding:10px;
+    border-radius:20px;
+    border:1px solid #ccc;
+}
+
+.chat-input button{
+    padding:10px 20px;
+    border:none;
+    border-radius:20px;
+    background:#667eea;
+    color:white;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <button onclick="newChat()">➕ Nouvelle discussion</button>
+        </div>
+        <div class="chat-list" id="chatList"></div>
+    </div>
+
+    <!-- CHAT -->
+    <div class="chat-container">
+        <div class="chat-header">
+            
+            Chatbot LINA & EYA
+        </div>
+
+        <div class="chat-messages" id="chatMessages"></div>
+
+        <div class="chat-input">
+            <input type="text" id="userInput" placeholder="Tape ton message...">
+            <button onclick="sendMessage()">Envoyer</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const API_URL = "http://localhost:8080/api/chat";
+
+let conversations = JSON.parse(localStorage.getItem("conversations")) || [];
+let currentChatId = null;
+
+function saveData(){
+    localStorage.setItem("conversations", JSON.stringify(conversations));
+}
+
+function newChat(){
+    const id = Date.now().toString();
+    const chat = {
+        id:id,
+        title:"Nouvelle discussion",
+        messages:[]
+    };
+    conversations.unshift(chat);
+    currentChatId=id;
+    saveData();
+    renderChats();
+    renderMessages();
+}
+
+function deleteChat(id){
+    conversations = conversations.filter(c=>c.id!==id);
+    if(conversations.length>0){
+        currentChatId=conversations[0].id;
+    }else{
+        newChat();
+        return;
+    }
+    saveData();
+    renderChats();
+    renderMessages();
+}
+
+function selectChat(id){
+    currentChatId=id;
+    renderChats();
+    renderMessages();
+}
+
+function renderChats(){
+    const chatList=document.getElementById("chatList");
+    chatList.innerHTML="";
+    conversations.forEach(chat=>{
+        const div=document.createElement("div");
+        div.className="chat-item";
+        if(chat.id===currentChatId){
+            div.classList.add("active");
+        }
+        div.innerHTML=`
+            <span onclick="selectChat('${chat.id}')">${chat.title}</span>
+            <button class="delete-btn" onclick="deleteChat('${chat.id}')">✖</button>
+        `;
+        chatList.appendChild(div);
+    });
+}
+
+function renderMessages(){
+    const chatMessages=document.getElementById("chatMessages");
+    chatMessages.innerHTML="";
+    const chat=conversations.find(c=>c.id===currentChatId);
+    if(!chat) return;
+
+    chat.messages.forEach(msg=>{
+        addMessageToUI(msg.text,msg.user,false);
+    });
+}
+
+function addMessageToUI(text,isUser){
+    const chatMessages=document.getElementById("chatMessages");
+    const div=document.createElement("div");
+    div.className="message "+(isUser?"user":"bot");
+
+    const content=document.createElement("div");
+    content.className="message-content";
+    content.textContent=text;
+
+    div.appendChild(content);
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop=chatMessages.scrollHeight;
+}
+
+async function sendMessage(){
+    const input=document.getElementById("userInput");
+    const text=input.value.trim();
+    if(!text) return;
+
+    const chat=conversations.find(c=>c.id===currentChatId);
+
+    chat.messages.push({text:text,user:true});
+    if(chat.messages.length===1){
+        chat.title=text.substring(0,20)+"...";
+    }
+
+    addMessageToUI(text,true);
+    input.value="";
+    saveData();
+    renderChats();
+
+    try{
+        const response=await fetch(API_URL,{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({message:text})
+        });
+
+        const data=await response.json();
+        chat.messages.push({text:data.reply,user:false});
+        addMessageToUI(data.reply,false);
+        saveData();
+
+    }catch(error){
+        addMessageToUI("Erreur serveur ❌",false);
+    }
+}
+
+if(conversations.length===0){
+    newChat();
+}else{
+    currentChatId=conversations[0].id;
+    renderChats();
+    renderMessages();
+}
+</script>
+
+</body>
+</html>

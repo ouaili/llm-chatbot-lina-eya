@@ -1,0 +1,64 @@
+### Test simple - Ping
+GET http://localhost:8080/api/chat/ping
+
+### Test 1 - Salutation
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "message": "Bonjour! Comment ça va?"
+}
+
+### Test 2 - Question générale
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "message": "Explique-moi ce qu'est Spring Boot en 3 phrases"
+}
+
+### Test 3 - Météo Tunis
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "message": "Quel temps fait-il à Tunis?"
+}
+
+### Test 4 - Météo Paris
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "message": "Quelle est la météo à Paris aujourd'hui?"
+}
+
+### Test 5 - Météo avec question complexe
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "message": "Est-ce qu'il fait beau à Londres? Devrais-je prendre un parapluie?"
+}
+
+### Test 6 - Question technique
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "message": "Quelle est la différence entre JPA et Hibernate?"
+}
+
+### Récupérer l'historique
+GET http://localhost:8080/api/chat/history
+
+### Supprimer l'historique
+DELETE http://localhost:8080/api/chat/history
+
+### Test avec message vide (devrait retourner une erreur)
+POST http://localhost:8080/api/chat
+Content-Type: application/json
+
+{
+  "message": ""
+}
